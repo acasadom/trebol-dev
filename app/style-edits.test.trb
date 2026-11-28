@@ -1,0 +1,105 @@
+Trebol [
+    title: "Saving a face as a style"
+    app: none
+]
+
+import %model.trb
+import %style-edits.trb
+import %move-sample.trb
+
+"a box becomes a style with its faces as the layout:"
+[
+    d: design-of move-sample
+    e: style-entry d face d 3 'person-box
+    all [
+        e/1 = {person-box: column [layout: [
+    field name "Name"  ; theirs
+    field email "Email"
+]]}
+        e/2 = "person-box"
+    ]
+]
+[
+    ; its label and its words stay with the use
+    d: design-of {view [who: row middle [button "a"  button "b"]]}
+    e: style-entry d face d 2 'pair-b
+    all [
+        e/1 = {pair-b: row [layout: [button "a"  button "b"]]}
+        e/2 = "who: pair-b middle"
+    ]
+]
+[
+    d: design-of {view [panel "Title" []]}
+    e: style-entry d face d 2 'empty-b
+    all [e/1 = {empty-b: panel [layout: []]}  e/2 = {empty-b "Title"}]
+]
+
+"any other face is the one face of a column"
+[
+    d: design-of {view [
+    who: button "Save" [
+        save-it
+    ]
+]}
+    e: style-entry d face d 2 'save-b
+    all [
+        e/1 = {save-b: column [layout: [
+    button "Save" [
+        save-it
+    ]
+]]}
+        e/2 = "who: save-b"
+    ]
+]
+
+"what cannot be saved"
+[d: design-of move-sample  none? style-entry d face d 1 'x-b]
+[d: design-of move-sample  none? style-entry d face d 2 'field]
+[d: design-of {stylize [mine-b: text []]  view [text "a"]}  none? style-entry d face d 2 'mine-b]
+
+"the file of styles"
+[
+    (styles-with none 'card-b {card-b: column [layout: [text "a"]]}) = {Trebol [title: "Styles"]
+
+stylize [
+    card-b: column [layout: [text "a"]]
+]
+}
+]
+[
+    t: {Trebol [title: "Styles"]
+
+stylize [
+    card-b: column [layout: [text "a"]]
+]
+}
+    (styles-with t 'chip-b {chip-b: column [layout: [
+    text "b"
+]]}) = {Trebol [title: "Styles"]
+
+stylize [
+    card-b: column [layout: [text "a"]]
+    chip-b: column [layout: [
+        text "b"
+    ]]
+]
+}
+]
+[(styles-with {Trebol []^/x: 1^/} 'c-b {c-b: column [layout: []]}) = {Trebol []^/x: 1^/^/stylize [^/    c-b: column [layout: []]^/]^/}]
+[none? styles-with {stylize [card-b: text []]} 'card-b "card-b: column [layout: []]"]
+
+"the import of it"
+[(with-import {Trebol [title: "A"]^/^/view [text "a"]} %styles.trb) = {Trebol [title: "A"]^/^/import %styles.trb^/^/view [text "a"]}]
+[(with-import {Trebol []^/import %a.trb^/import 'pkg^/view []} %styles.trb) = {Trebol []^/import %a.trb^/import 'pkg^/import %styles.trb^/view []}]
+[(with-import {view []} %styles.trb) = {import %styles.trb^/^/view []}]
+[t: {Trebol []^/import %styles.trb^/view []}  same? t with-import t %styles.trb]
+[
+    ; the file with its use and its import is a file the designer reads, the style known
+    d: design-of {Trebol []^/view [row [text "a"]]}
+    e: style-entry d face d 2 'row-c
+    s: face-span d face d 2
+    t: with-import splice d/text s/x s/y e/2 %styles.trb
+    put module-texts "styles.trb" styles-with none 'row-c e/1
+    d2: design-of t
+    to logic! all [empty? d2/missing  empty? d2/layouts/1/problems  find d2/imported 'row-c  'row-c = style-word d2 first faces-of d2]
+]

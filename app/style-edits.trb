@@ -1,0 +1,136 @@
+Trebol [
+    title: "Saving a face as a style: the stylize entry it becomes, the styles file it goes in, and the import of it"
+    exports: [style-entry styles-with with-import]
+]
+
+; A face saved as a style becomes an entry of a stylize block in a file of styles that the app
+; imports. A box (a row, a panel...) keeps its style and its faces become the layout: of the new
+; one; any other face is the one face of a column's layout:. Where the face was, a use of the
+; new style is written, with the face's label and, for a box, its words.
+
+import %model.trb
+import %move.trb
+
+; code of several lines written a step in at each line after the first: written with no step in
+lines-out: function [code [string!] indent [string!]] [
+    replace/all copy code rejoin [newline indent] newline
+]
+
+; the inner text of a block of the design, its lines dedented, with no blank first or last line
+block-inner: function [d [object!] b [block!]] [
+    s: block-span d b
+    t: copy/part at d/text s/x + 1 s/y - 2
+    unless find t newline [return trim t]
+    lines: split t newline
+    ; the first line holds only what follows [ on its line
+    if blank? first lines [take lines]
+    while [all [not empty? lines  blank? last lines]] [take/last lines]
+    ; the least indent of the lines that hold something
+    least: none
+    foreach l lines [
+        unless blank? l [
+            n: 0
+            while [find " ^-" pick l n + 1] [n: n + 1]
+            if any [none? least  n < least] [least: n]
+        ]
+    ]
+    out: copy ""
+    foreach l lines [
+        unless empty? out [append out newline]
+        append out either blank? l [""] [copy at l least + 1]
+    ]
+    out
+]
+
+; code put a step in, at each of its lines
+stepped-in: function [code [string!]] [
+    out: copy ""
+    foreach l split code newline [
+        unless empty? out [append out newline]
+        unless empty? l [append out "    "]
+        append out l
+    ]
+    out
+]
+
+style-entry: function [
+    "What saving a face as a style named name writes: [entry use], the stylize entry and the code in place of the face; none when it cannot be saved"
+    d [object!] f [object!] name [word!]
+] [
+    ; a view, a screen, a tab or a step is no face to save; nor one made at run time
+    if any [own-block d f  not r: face-range d f] [return none]
+    ; the name is a style already, Trebol's or the file's
+    if any [select styles name  find d/own name] [return none]
+    s: face-span d f
+    k: style-index d f
+    w: span-of d r/1 k
+    ; what is before the style word: global and the label, written as they are
+    before: copy/part at d/text s/x w/x - s/x
+    either b: pane-block d f [
+        if layout-of d f [return none]
+        p: block-span d b
+        after: copy/part at d/text w/x + w/y p/x - w/x - w/y
+        lay: block-inner d b
+        style: mold pick r/1 k
+        use: trim/tail rejoin [before mold name after]
+    ] [
+        lay: lines-out copy/part at d/text w/x s/x + s/y - w/x  indent-at d/text s/x
+        style: "column"
+        use: rejoin [before mold name]
+    ]
+    entry: either find lay newline [
+        rejoin [mold to set-word! name " " style " [layout: [" newline stepped-in lay newline "]]"]
+    ] [
+        rejoin [mold to set-word! name " " style " [layout: [" lay "]]"]
+    ]
+    reduce [entry use]
+]
+
+; the set-words of the top-level stylize blocks of code
+styles-named: function [code [block!] /local b] [
+    collect [parse code [any ['stylize set b block! (foreach v b [if set-word? :v [keep to word! v]]) | skip]]]
+]
+
+styles-with: function [
+    "The text of a file of styles with a stylize entry added to its first stylize block, or a new file with it when text is none; none when the file defines the name already"
+    text [string! none!] name [word!] entry [string!]
+] [
+    unless text [
+        return rejoin [{Trebol [title: "Styles"]} newline newline "stylize [" newline stepped-in entry newline "]" newline]
+    ]
+    d: design-of text
+    if find styles-named d/values name [return none]
+    foreach [v b] d/values [
+        if all ['stylize = :v  block? :b] [return insert-into d b entry]
+    ]
+    end: case [empty? text [""]  newline = last text [newline]  true [rejoin [newline newline]]]
+    rejoin [text end "stylize [" newline stepped-in entry newline "]" newline]
+]
+
+with-import: function [
+    "The text of a file with import of a file at the top, after its last import or its header; the text as it is when it imports it already"
+    text [string!] file [file!]
+] [
+    d: design-of text
+    last-span: none
+    n: 1
+    while [n <= length? d/values] [
+        if all ['import = pick d/values n  n < length? d/values] [
+            v: pick d/values n + 1
+            if v = file [return text]
+            if any [file? :v  lit-word? :v] [last-span: span-of d d/values n + 1]
+        ]
+        n: n + 1
+    ]
+    line: rejoin ["import " mold file]
+    case [
+        last-span [splice text after-line text last-span/x + last-span/y 0 rejoin [newline line]]
+        d/header [
+            h: second d/header
+            if block? h [h: first h]
+            at-end: after-line text h/x + h/y
+            splice text at-end 0 rejoin [newline newline line]
+        ]
+        true [rejoin [line newline newline text]]
+    ]
+]

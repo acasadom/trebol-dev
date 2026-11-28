@@ -1,0 +1,46 @@
+Trebol [
+    title: "The designer's Save as style: the chosen face becomes a style in the project's file of styles"
+]
+
+; Run by app.trb (do), so it shares the app's words: d, path, demo, files, the-face, edit.
+
+; the file of styles: styles.trb, beside the file being designed
+styles-file: %styles.trb
+
+; Save as style is offered for a face written in a layout: not for a view, a screen, a tab or a step
+show-style-save: function [f [object!]] [
+    style-save/hidden: to logic! any [own-block d f  not face-range d f]
+]
+
+save-as-style: function [typed] [
+    unless f: the-face [exit]
+    w: all [string? typed  not empty? trim copy typed  attempt [load trim copy typed]]
+    unless word? w [toast/role "A style's name is one word, such as card" 'warning  exit]
+    unless e: style-entry d f w [toast/role rejoin [w " is a style already"] 'warning  exit]
+    home: module-path path styles-file
+    s: face-span d f
+    t: splice d/text s/x s/y e/2
+    ; the file of styles is the one being designed: the style goes in it, where the face was its use
+    if home = path [
+        either new: styles-with t w e/1 [edit new] [toast/role rejoin [w " is a style already"] 'warning]
+        exit
+    ]
+    old: either demo [select demo home] [attempt [api-get rejoin ["/api/file?path=" enhex home]]]
+    unless new: styles-with old w e/1 [toast/role rejoin [w " is a style of " home " already"] 'warning  exit]
+    either demo [put demo home new] [
+        url: rejoin ["/api/file?path=" enhex home]
+        ; base: the file as read just now, so a change made to it meanwhile is not written over
+        if old [append url rejoin ["&base=" text-version old]]
+        r: api-put url new
+        unless r/status = 200 [toast/role rejoin [home " is not saved: " r/body] 'danger  exit]
+    ]
+    put module-texts home new
+    unless find files home [
+        append files home
+        sort files
+        file-choice/options: files
+    ]
+    style-name/value: ""
+    edit with-import t styles-file
+    toast/role rejoin [w " is saved in " home] 'success
+]

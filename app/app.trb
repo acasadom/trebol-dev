@@ -21,6 +21,7 @@ import %machine-edits.trb
 import %machine-moves.trb
 import %machine-places.trb
 import %fragments.trb
+import %style-edits.trb
 import %trebol-code.js
 import %machine-graph.js
 
@@ -306,6 +307,7 @@ show-props: function [] [
     chain: copy []
     while [def] [append chain form def/name  def: def/parent]
     face-chain/text: form chain
+    show-style-save f
     either keep-props [set 'keep-props false] [fill-props]
 ]
 
@@ -323,6 +325,8 @@ fill-props: function [] [
 
 ; what the controls of the properties do (shares these words)
 do %props-act.trb
+; and Save as style
+do %styles-act.trb
 
 ; the loaded block that holds a box's faces
 ; a screens face shows one screen: the one the chosen face is on, or its first; tabs and steps
@@ -537,6 +541,10 @@ view compose/deep/only [
                     global move-up: button #arrow-up "Up" [step-face -1]
                     global move-down: button #arrow-down "Down" [step-face 1]
                     button #trash "Delete" danger [edit remove-face d the-face  set 'chosen none  redraw]
+                ]
+                global style-save: row middle [
+                    global style-name: field "Style name"
+                    button #stack "Save as style" [save-as-style style-name/value]
                 ]
             ]
         ]
