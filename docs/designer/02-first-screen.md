@@ -101,8 +101,8 @@ field and the button as wide as the screen:
 
 ![The counter on a phone](img/phone.png)
 
-Back in **Split** and **Desktop**, click **Save**: the file is written and *Changed* turns to *Saved*. Choosing
-another file while this one has changes asks first whether to leave them.
+Back in **Split** and **Desktop**, click **Save**: the file is written and *Changed* turns to *Saved*. A file
+left for another before it is saved keeps its changes: it shows ● in **File**, and *Save* writes it too.
 
 ## What's next
 

@@ -11,7 +11,8 @@ serve [GET "api/files.json" [#(demo: true)]]
     see "Changed"
     choose "File" "contact.trb"
     see {heading "Write to us"}
-    choose "File" "app.trb"
+    ; the file left keeps its changes, and the menu says it has them
+    choose "File" "app.trb ●"
     see {field name "Name"}
     see "Changed"
 ]

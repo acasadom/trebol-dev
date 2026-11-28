@@ -26,8 +26,13 @@ serve [
     choose-face 3
     type "Style name" "actions-s"
     click "Save as style"
+    ; nothing is written until Save, which writes both files
+    nothing: empty? written
+    ; the preview has a button "Save" too
+    save-file
     s: select written "screens/styles.trb"
     all [
+        nothing
         string? s
         not none? find s {actions-s: row [layout: [^/        button "Save"^/        button "Back"^/    ]]}
         not none? find text {import %styles.trb}
@@ -36,12 +41,8 @@ serve [
         none? problem
         find d/imported 'actions-s
         to logic! find files "screens/styles.trb"
-    ]
-]
-[
-    ; the file with the use is not saved until Save, and undo takes the use back
-    all [
-        none? select written "screens/main.trb"
+        ; the file with the use is saved with it, and undo takes the use back
+        not none? find select written "screens/main.trb" {who: actions-s middle}
         (undo-change  not none? find text {button "Back"})
     ]
 ]

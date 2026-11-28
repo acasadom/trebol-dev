@@ -40,8 +40,10 @@ press Ctrl+C in the terminal.
   folders. Choose one to design it.
 - **Design / Split / Code**: what the middle shows. *Design* gives it all to the preview, *Code* all to the code,
   *Split* shows both side by side.
-- **Saved** or **Changed**, **Undo**, **Redo** and **Save**. *Changed* says the file has changes not written to
-  disk yet; *Undo* takes back the last change and *Redo* brings it back.
+- **Saved** or **Changed**, **Undo**, **Redo**, **Discard** and **Save**. *Changed* says the file has changes not
+  written to disk yet; *Undo* takes back the last change and *Redo* brings it back; *Discard* puts the file back
+  as it was last saved; *Save* writes every file with changes. In **File**, a file with changes has a ● after
+  its name.
 
 **Structure**, on the left: the faces of each `view` in the file, nested as they are written. A face that holds
 others, a form, a panel, a screen, opens and closes with the arrow beside it. **Add**, above it, adds a face.

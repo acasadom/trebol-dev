@@ -94,8 +94,9 @@ A face you have built and want again, on this screen or another, can become a st
 The designer writes the style in `styles.trb`, next to the file, and makes the file if there is none; it adds
 `import %styles.trb` to the file if it is not there yet; and the face becomes a use of the style, keeping its
 name and the words of its own, such as `middle`. A box, a `panel` or a `row`, stays what it is made from, and
-the faces it held become its `layout:`; any other face goes in a `column`. The file of styles is saved at once;
-the screen is changed as any edit is, so undo takes the face back, and *Save* writes it.
+the faces it held become its `layout:`; any other face goes in a `column`. Nothing is written yet: both files
+are changed, with ● in **File**, and one *Save* writes them together. Undo takes the face back in the screen's
+file; **Discard** on `styles.trb` drops the style, or the whole file when it was new.
 
 ![The panel is now a use of hours, and hours is in styles.trb](img/saved-style.png)
 

@@ -1,0 +1,130 @@
+Trebol [
+    title: "The designer's files: the listing, opening one, saving every file changed, discarding the changes of one"
+]
+
+; Run by app.trb (do), so it shares the app's words: files, path, text, saved, changes, demo, histories, hist.
+; A file left with changes keeps them in changes until it is opened again, saved or discarded.
+
+read-files: function [] [
+    ; the listing is asked for next to the page: under trebol-dev the server answers it with the
+    ; project; on a web page (the demo trebol build made) it is the file api/files.json, which says
+    ; demo, so the page asks for nothing that is not there. With neither: the demo project too,
+    ; saved by downloading
+    either any [error? r: try [api-get "api/files.json"]  r/demo] [
+        set 'demo copy demo-files
+        project-name/text: "demo: Save downloads the file"
+        set 'files sort keys-of demo
+    ] [
+        project-name/text: r/name
+        set 'files r/files
+    ]
+    show-files
+    either empty? files [nothing/hidden: false] [open-file first files]
+]
+
+; the paths of the files left with changes not saved
+changed-files: function [] [collect [foreach p keys-of changes [if select changes p [keep p]]]]
+
+; the file menu: a file with changes not saved says so, and keeps its path as its value
+show-files: function [] [
+    options: collect [
+        foreach p files [
+            keep either any [select changes p  all [p = path  text <> saved]] [
+                make map! reduce ['value p 'text rejoin [p " ●"]]
+            ] [p]
+        ]
+    ]
+    ; only what changed: the menu is laid out anew when its options are set
+    unless options = file-choice/options [file-choice/options: options]
+    unless path = file-choice/value [file-choice/value: path]
+]
+
+; a file's text as the project has it: in the page for the demo, else from the server
+read-file: function [name [string!]] [
+    either demo [select demo name] [api-get rejoin ["/api/file?path=" enhex name]]
+]
+
+open-file: function [name [string!]] [
+    if name = path [show-files  exit]
+    ; the file left keeps its changes, and what undoes them: they are there when it is opened again
+    if path [put changes path either text = saved [none] [reduce [text saved]]]
+    set 'path name
+    ; what it imports is read again: a file may have changed outside the designer
+    clear module-texts
+    clear package-paths
+    designing/path: name
+    unless select histories name [put histories name new-history]
+    set 'hist select histories name
+    either c: select changes name [
+        t: c/1
+        set 'saved c/2
+        put changes name none
+    ] [
+        t: read-file name
+        set 'saved t
+    ]
+    set 'chosen none
+    ; another file: nothing of the last one's design stays, even when this one does not load
+    set 'd none
+    change-text t
+]
+
+; One file written: t its text, base its text as last read or saved (none for a new file). Gives the text the
+; file has after: t, or the file read again when it changed outside and the person keeps that change.
+save-one: function [p [string!] t [string!] base [string! none!]] [
+    if demo [
+        put demo p t
+        download last split p #"/" t
+        return t
+    ]
+    url: rejoin ["/api/file?path=" enhex p]
+    ; base: the server refuses the text if the file changed since it was read
+    r: api-put either base [rejoin [url "&base=" text-version base]] [url] t
+    if r/status = 412 [
+        either confirm/role rejoin [
+            p " was changed outside the designer since it was opened. Save over that change?"
+            " No reads the file again, and undo brings back what is here."
+        ] 'danger [
+            r: api-put url t
+        ] [
+            toast rejoin [p " is read again"]
+            return api-get url
+        ]
+    ]
+    unless r/status = 200 [do make error! rejoin ["Not saved: " r/status " " r/body]]
+    t
+]
+
+; Save writes every file with changes: the ones left first, then the one being designed (if it loads)
+save-file: function [] [
+    foreach p changed-files [
+        c: select changes p
+        n: save-one p c/1 c/2
+        put changes p none
+        ; read again: what was there is one undo away when the file is opened
+        if all [n <> c/1  h: select histories p] [remember h c/1 n]
+    ]
+    if all [path  text <> saved  not problem] [
+        n: save-one path text saved
+        set 'saved n
+        if n <> text [write-text n  exit]
+    ]
+    toast "Saved"
+    redraw
+]
+
+; Discard: the file being designed back to its text as last read or saved; undo brings the changes back
+; A file never saved has nothing to go back to: it is dropped, and the first file opened
+discard-file: function [] [
+    if string? saved [
+        if text <> saved [write-text saved]
+        exit
+    ]
+    old: path
+    remove find files old
+    put histories old none
+    put module-texts old none
+    set 'path none
+    either empty? files [set 'text ""  set 'd none  redraw] [open-file first files]
+    toast rejoin [old " is not made"]
+]
