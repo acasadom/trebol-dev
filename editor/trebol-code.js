@@ -9,7 +9,7 @@
 // <trebol-code-small>: the same for a block of a property: no line numbers, as tall as its lines (up to 10),
 // and `change` only once the person leaves it, so what they type is read when they are done.
 // Built into app/trebol-code.js by `npm run build:editor`.
-import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, Decoration } from '@codemirror/view';
 import { EditorState, StateEffect, StateField, Annotation } from '@codemirror/state';
 import { StreamLanguage, syntaxHighlighting, HighlightStyle, indentUnit, bracketMatching } from '@codemirror/language';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -107,6 +107,7 @@ const smallTheme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace', lineHeight: '1.5', overflow: 'auto' },
   '.cm-content': { caretColor: 'var(--tb-text, #000)', padding: '4px 0' },
   '.cm-line': { padding: '0 8px' },
+  '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--tb-primary, #2563eb)', marginLeft: '-1px' },
   '.cm-activeLine': { background: 'transparent' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { background: 'color-mix(in oklch, var(--tb-primary, #2563eb) 22%, transparent) !important' },
 });
@@ -118,6 +119,8 @@ const theme = EditorView.theme({
   '.cm-content': { caretColor: 'var(--tb-text, #000)', padding: '8px 0' },
   '.cm-gutters': { background: 'var(--tb-surface, #fff)', color: 'var(--tb-muted, #8a8a8a)', border: 'none' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 8px', minWidth: '28px' },
+  '.cm-activeLineGutter': { background: 'transparent', color: 'var(--tb-text, #1c1c1c)', fontWeight: '600' },
+  '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--tb-primary, #2563eb)', marginLeft: '-1px' },
   '.cm-activeLine': { background: 'transparent' },
   '.cm-tb-mark': { background: 'var(--tb-primary-soft, #eef3ff)' },
   '.cm-tb-mark-line': { boxShadow: 'inset 3px 0 0 var(--tb-primary, #2563eb)' },
@@ -212,7 +215,7 @@ class TrebolCode extends HTMLElement {
     return EditorState.create({
       doc,
       extensions: [
-        ...(this.constructor.small ? [] : [lineNumbers()]),
+        ...(this.constructor.small ? [] : [lineNumbers(), highlightActiveLineGutter()]),
         ...undo, drawSelection(), highlightActiveLine(), bracketMatching(), highlightSelectionMatches(),
         indentUnit.of('    '), EditorState.tabSize.of(4),
         StreamLanguage.define(trebolMode(this.#words)), syntaxHighlighting(highlight),
