@@ -76,8 +76,31 @@ styles and rules, nothing else. A package works too: `import 'shop-kit` reads th
 under `"trebol"`. The *Add* menu then has one more group, **Imported**, with the styles that come from them; the
 file's own stay in **This file**.
 
-A style from another file is used like any other, but it is changed in its own file: open `styles.trb` from the
-**File** list. When you go back to the screen, the designer reads it again.
+A style from another file is used like any other, but it is changed in its own file. Choose a use of it: its
+properties say where it is written, and a style with a `layout:` has an **Edit style** button that opens that file
+and chooses the style there, ready to change. Save it, and when you go back to the screen the designer reads it
+again. A style that comes from a package says so and has no button: a package is changed where it is made.
+
+![Edit style opens the file of styles with the style chosen](img/edit-style.png)
+
+## A face made a style
+
+A face you have built and want again, on this screen or another, can become a style without writing the
+`stylize` block yourself. Choose it, give the style a name in **Style name**, one word such as `hours`, and press
+**Save as style**:
+
+![A panel about to become a style](img/save-style.png)
+
+The designer writes the style in `styles.trb`, next to the file, and makes the file if there is none; it adds
+`import %styles.trb` to the file if it is not there yet; and the face becomes a use of the style, keeping its
+name and the words of its own, such as `middle`. A box, a `panel` or a `row`, stays what it is made from, and
+the faces it held become its `layout:`; any other face goes in a `column`. The file of styles is saved at once;
+the screen is changed as any edit is, so undo takes the face back, and *Save* writes it.
+
+![The panel is now a use of hours, and hours is in styles.trb](img/saved-style.png)
+
+A name that is a style already, of Trebol's, of the file or of `styles.trb`, is refused, so no style is written
+over. When the file being designed is `styles.trb` itself, the style goes in its own `stylize` block.
 
 ## Rules of the file
 

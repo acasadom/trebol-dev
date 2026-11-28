@@ -546,7 +546,7 @@ view compose/deep/only [
                     global style-name: field "Style name"
                     button #stack "Save as style" [save-as-style style-name/value]
                 ]
-                global style-edit: button #edit "Edit style" [edit-style]
+                global style-edit: row [button #edit "Edit style" [edit-style]]
             ]
         ]
     ]
