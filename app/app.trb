@@ -223,7 +223,7 @@ nodes-of: function [fs [block!] all-faces [block!]] [
         foreach f fs [
             either n: find/same all-faces f [
                 node: make map! reduce ['id index? n 'name face-name f]
-                if kids: pane-of d f [
+                if all [holds-faces? d f  kids: pane-of d f] [
                     node/children: nodes-of kids all-faces
                     node/expanded: true
                 ]

@@ -48,7 +48,7 @@ says `slot`, where the faces you put in it go; without `slot` it holds just its 
 
 In the structure such a face is one row, as any other face: the faces of its `layout:` are written in the
 `stylize` block, not where you used the style, so they are not shown under it. Only the faces you put in its
-`slot` are. Clicking any part of it in the preview chooses the face itself; to change what every use of the
+`slot` are, and only a style whose layout says `slot` opens to take faces dropped in it. Clicking any part of it in the preview chooses the face itself; to change what every use of the
 style shows, change its `layout:` in the code.
 
 ## Styles from other files

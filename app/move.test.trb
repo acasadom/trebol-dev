@@ -42,3 +42,9 @@ import %move-sample.trb
     all [not none? find m/1 {button "Save"^/        panel "Empty" []^/    ]}  m/2 = 8]]
 [d: design-of move-sample  none? move-step d face d 2 -1]
 [d: design-of move-sample  none? move-step d face d 8 1]
+
+"the faces a use of a style with a layout: holds are those written in it, not those of its layout:"
+[
+    d: design-of {stylize [kpi: column [layout: [text is [it/text]  heading "x"]]  card: panel [layout: [heading is [it/text]  slot]]]^/view [kpi "Sales"  card "A" [text "a"]  button "Go"]}
+    [view 4 kpi 0 card 1 text 0 button 0] = collect [foreach f shown-faces d [keep f/style  keep count-inside d f]]
+]
