@@ -47,7 +47,7 @@ design-of: function [
         text: none values: none header: none
         spots: none     ; "line:col" -> [span block index]
         blocks: none    ; [block spans own ...]: each loaded block, its values' spans and its own (none at the top)
-        layouts: none   ; block of objects: kind block view problems
+        layouts: none   ; block of objects: kind name block view problems (name: the style of a style's layout:)
         defs: none      ; style -> style-def of the styles the file redefines
         own: none       ; the styles the file defines or redefines, that a layout writes
         screens: none   ; [screens-face its-screens ...]: all of them, whichever the preview shows
@@ -80,12 +80,27 @@ design-of: function [
             set b block! (
                 r: ui-sketch b
                 k: either path? first p [first first p] [first p]
-                append d/layouts make object! [kind: k  block: b  view: r/1  problems: r/2]
+                append d/layouts make object! [kind: k  name: none  block: b  view: r/1  problems: r/2]
                 find-layouts b
             )
-            ; stylize [view: view [...]] defines a style: its blocks are no layouts
-            | 'stylize block!
+            ; stylize [view: view [...]] defines a style: its blocks are no layouts, but each layout: is
+            ; shown as a use of the style, so its faces can be seen and changed
+            | 'stylize set b block! (find-styles b)
             | set b [block! | paren!] (find-layouts b)
+            | skip
+        ]]
+    ]
+    find-styles: function [code] [
+        parse code [any [
+            set n set-word! opt word! set spec block! (
+                if all [lay: select spec first [layout:]  block? lay] [
+                    use: reduce [to word! n]
+                    ; the faces written after a use go where its slot is: a text stands for them
+                    if has-slot? lay [append/only use [text muted "Faces written after it go here"]]
+                    r: ui-sketch use
+                    append d/layouts make object! [kind: 'style  name: to word! n  block: lay  view: r/1  problems: r/2]
+                ]
+            )
             | skip
         ]]
     ]
@@ -121,6 +136,11 @@ design-of: function [
         ]
     ]
     d
+]
+
+has-slot?: function ["Whether a layout: has a slot, in it or in a box of it" b [block!]] [
+    foreach v b [if any ['slot = :v  all [block? :v  has-slot? v]] [return true]]
+    false
 ]
 
 spot-of: function [

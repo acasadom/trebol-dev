@@ -152,26 +152,26 @@ import %sample.trb
 [
     d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]]^/view [card "A" [text "a"]  card "B"]}
     all [
-        [card text card] = collect [foreach f faces-of d [keep f/style]]
-        {text "a"} = face-code d second faces-of d
+        [heading card text card] = collect [foreach f faces-of d [keep f/style]]
+        {text "a"} = face-code d third faces-of d
     ]
 ]
 [
     d: design-of {stylize [kpi: column [layout: [text muted is [it/text]  heading is [it/value]]]]^/view [kpi "Sales" 3 button "Go"]}
-    [kpi button] = collect [foreach f faces-of d [keep f/style]]
+    [text heading kpi button] = collect [foreach f faces-of d [keep f/style]]
 ]
 [
     d: design-of {stylize [inner: panel [layout: [text "x"  slot]]  outer: panel [layout: [inner [slot]]]]^/view [outer [field name]]}
-    [outer field] = collect [foreach f faces-of d [keep f/style]]
+    [text inner outer field] = collect [foreach f faces-of d [keep f/style]]
 ]
 [
     d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]]^/view [card "A" [text "a"]]}
     fs: shown-faces d
-    c: second fs
+    c: fourth fs
     all [
         'card = c/style
-        2 = face-holding d first c/pane
-        3 = face-holding d third fs
+        4 = face-holding d first c/pane
+        5 = face-holding d fifth fs
         none? face-holding d make object! [style: 'text pane: none]
     ]
 ]
@@ -179,5 +179,30 @@ import %sample.trb
 "faces go inside a use of a style with a layout: only if its layout has a slot"
 [
     d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]  kpi: column [layout: [text is [it/text]]]]^/view [card "A" [text "a"]  card "B"  kpi "K"  panel [button "b"]  button "c"]}
-    (reduce [true true false true false false]) = collect [foreach f faces-of d [if f/style <> 'text [keep holds-faces? d f]]]
+    (reduce [false true true false true false false]) = collect [foreach f faces-of d [if f/style <> 'text [keep holds-faces? d f]]]
+]
+
+"each style with a layout: is shown as a use of it, so its faces can be changed"
+[
+    d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]  big: heading [font: 'large]  addr: input [layout: [field street "Street"]]]}
+    all [
+        [[style card] [style addr]] = collect [foreach l d/layouts [keep/only reduce [l/kind l/name]]]
+        [heading field] = collect [foreach f faces-of d [keep f/style]]
+        empty? d/layouts/1/problems
+    ]
+]
+[
+    d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]]}
+    ; the faces written after a use go where the slot is: the preview shows a text there
+    fs: d/layouts/1/view/pane/1/pane
+    all [2 = length? fs  "Faces written after it go here" = fs/2/text  1 = length? faces-of d]
+]
+[
+    d: design-of {stylize [addr: input [layout: [field street "Street"]]]}
+    {stylize [addr: input [layout: [field street "Road"]]]} = set-face-text d first faces-of d "Road"
+]
+[
+    d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]]}
+    t: insert-into d d/layouts/1/block {text "more"}
+    t = {stylize [card: panel [layout: [heading is [it/text]  slot  text "more"]]]}
 ]

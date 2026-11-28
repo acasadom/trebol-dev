@@ -203,6 +203,8 @@ face-name: function [f] [
     ; a screen: its name and title, home "Home"
     if all [f/style = 'screen  r: written-range d f] [return rejoin ["screen " pick r/1 r/2 " " mold f/text]]
     if piece? f [return rejoin [f/style " " mold f/text]]
+    ; a style's layout: is shown as a use of it
+    if all [l: layout-of d f  l/kind = 'style] [return rejoin ["style " l/name]]
     s: form style-word d f
     if l: face-label d f [s: rejoin [l ": " s]]
     ; a grid says how it splits: grid 3, grid [1 2 1]

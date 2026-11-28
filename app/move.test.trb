@@ -46,5 +46,5 @@ import %move-sample.trb
 "the faces a use of a style with a layout: holds are those written in it, not those of its layout:"
 [
     d: design-of {stylize [kpi: column [layout: [text is [it/text]  heading "x"]]  card: panel [layout: [heading is [it/text]  slot]]]^/view [kpi "Sales"  card "A" [text "a"]  button "Go"]}
-    [view 4 kpi 0 card 1 text 0 button 0] = collect [foreach f shown-faces d [keep f/style  keep count-inside d f]]
+    [view 2 text 0 heading 0 view 1 heading 0 view 4 kpi 0 card 1 text 0 button 0] = collect [foreach f shown-faces d [keep f/style  keep count-inside d f]]
 ]
