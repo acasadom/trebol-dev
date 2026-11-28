@@ -75,3 +75,27 @@ import %palette.trb
     m: palette-menu/own/imported d/own d/imported
     all [find m "This file"  find m "Imported"  find select m "Imported" 'pill-i  not find select m "This file" 'pill-i]
 ]
+
+"where each style with a layout: is written"
+[
+    put module-texts "homes-j.trb" {import %inner-j.trb  stylize [card-j: panel [layout: [text "a"]]  plain-j: text []]}
+    put module-texts "inner-j.trb" {stylize [tile-j: column [layout: [text "t"]]]}
+    d: design-of {import %homes-j.trb  view [card-j]}
+    all [
+        "homes-j.trb" = select style-homes 'card-j
+        "inner-j.trb" = select style-homes 'tile-j
+        none? select style-homes 'plain-j
+    ]
+]
+[
+    ; the last module read wins, as it does in styles
+    put module-texts "again-k.trb" {import %homes-j.trb  stylize [card-j: panel [layout: [text "b"]]]}
+    d: design-of {import %again-k.trb  view [card-j]}
+    "again-k.trb" = select style-homes 'card-j
+]
+[
+    ; each design reads them anew
+    d: design-of {view [text "a"]}
+    empty? style-homes
+]
+[[card-a tile-a] = layout-styles [x: 1 [stylize [card-a: panel [layout: [text "a"]]  t: text [] tile-a: column [size: 2 layout: []]]]]]

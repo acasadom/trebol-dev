@@ -1,5 +1,5 @@
 Trebol [
-    title: "The designer's Save as style: the chosen face becomes a style in the project's file of styles"
+    title: "The designer's Save as style and Edit style: a face becomes a style in the project's file of styles, and a use of one leads to it"
 ]
 
 ; Run by app.trb (do), so it shares the app's words: d, path, demo, files, the-face, edit.
@@ -7,9 +7,45 @@ Trebol [
 ; the file of styles: styles.trb, beside the file being designed
 styles-file: %styles.trb
 
-; Save as style is offered for a face written in a layout: not for a view, a screen, a tab or a step
+; Save as style is offered for a face written in a layout: not for a view, a screen, a tab or a step;
+; Edit style for a use of a style whose layout: is written in the project
 show-style-save: function [f [object!]] [
     style-save/hidden: to logic! any [own-block d f  not face-range d f]
+    h: style-home-of f
+    style-edit/hidden: any [not h  package-path? h/2]
+    if all [h  h/2 <> path] [
+        face-chain/text: rejoin [face-chain/text either package-path? h/2 [" · from a package: "] [" · written in "] h/2]
+    ]
+]
+
+; a module of a package: the designer does not change it
+package-path?: func [p [string!]] [to logic! find/match p "node_modules/"]
+
+; [style path] of the style whose layout: makes a face, and the file it is written in; none for a face
+; with no such style, or for a style's own layout:
+style-home-of: function [f [object!]] [
+    unless all [f/composed  not layout-of d f] [return none]
+    def: style-def-of d f
+    while [def] [
+        foreach l d/layouts [if all [l/kind = 'style  l/name = def/name] [return reduce [def/name path]]]
+        if h: select style-homes def/name [return reduce [def/name h]]
+        def: def/parent
+    ]
+    none
+]
+
+; Edit style: the file the chosen use's style is written in is opened (if it is another) and its style chosen
+edit-style: function [] [
+    unless all [f: the-face  h: style-home-of f  not package-path? h/2] [exit]
+    if h/2 <> path [
+        open-file h/2
+        ; the file left had changes the user kept
+        if path <> h/2 [exit]
+    ]
+    fs: shown-faces d
+    repeat i length? fs [
+        if all [l: layout-of d pick fs i  l/kind = 'style  l/name = h/1] [choose-face i  exit]
+    ]
 ]
 
 save-as-style: function [typed] [
