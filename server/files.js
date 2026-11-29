@@ -176,7 +176,9 @@ export async function handleApi(req, res, url) {
         return send(res, 412, now === null ? 'The file is gone.' : 'The file changed since it was read.', undefined, more), true;
       }
     }
-    await writeWhole(path, text);
+    // a folder or file the server may not write (or a full disk) is said, the server goes on
+    const failed = await writeWhole(path, text).then(() => null, e => e);
+    if (failed !== null) return send(res, 500, `Cannot write the file: ${failed.code ?? failed.message}.`), true;
     send(res, 200, 'Saved.', undefined, { etag: `"${versionOf(text)}"` });
   } else {
     send(res, 405, 'GET or PUT only');

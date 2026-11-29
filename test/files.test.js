@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -119,4 +119,18 @@ test('reads, never writes, the .trb files of a package, and says where its Trebo
   for (const none of ['plain', 'missing', '../x', 'a b'])
     assert.deepEqual(JSON.parse((await ask(root, 'GET', `/api/package?name=${encodeURIComponent(none)}`)).body), { path: '' }, none);
   assert.equal((await ask(root, 'GET', '/api/package?name=x', { headers: { host: 'localhost:5180' } })).status, 403);
+});
+
+test('a file the server cannot write is answered, the old file kept and nothing left beside it', async () => {
+  const root = project();
+  chmodSync(join(root, 'screens'), 0o555);
+  try {
+    const r = await ask(root, 'PUT', '/api/file?path=screens/home.trb', { body: 'new' });
+    assert.equal(r.status, 500);
+    assert.match(r.body, /^Cannot write the file: EACCES/);
+    assert.equal(readFileSync(join(root, 'screens', 'home.trb'), 'utf8'), 'Trebol []\n');
+    assert.deepEqual(readdirSync(join(root, 'screens')), ['home.trb']);
+  } finally {
+    chmodSync(join(root, 'screens'), 0o755);
+  }
 });
