@@ -9,6 +9,7 @@ Trebol [
 ]
 
 import %model.trb
+import %code-lines.trb
 import %machines.trb
 import %machine-places.trb
 
@@ -53,7 +54,7 @@ after-value: function [d [object!] b [block!] k [integer!] code [string!]] [
         unless find code newline [return splice d/text s/x + s/y 0 rejoin ["  " code]]
     ]
     n: after-line d/text s/x + s/y
-    splice d/text n 0 rejoin [newline indent replace/all copy code newline rejoin [newline indent]]
+    splice d/text n 0 rejoin [newline indent reindented code "" indent]
 ]
 
 ; New code as the first value of a block, before what it holds.
@@ -66,7 +67,7 @@ at-start: function [d [object!] b [block!] code [string!]] [
         blank? copy/part at d/text line-start d/text s/x s/x - line-start d/text s/x
     ] [
         indent: indent-at d/text s/x
-        splice d/text line-start d/text s/x 0 rejoin [indent replace/all copy code newline rejoin [newline indent] newline]
+        splice d/text line-start d/text s/x 0 rejoin [indent reindented code "" indent newline]
     ] [
         splice d/text s/x 0 rejoin [code "  "]
     ]
@@ -78,7 +79,7 @@ give-block: function [d [object!] n [object!] code [string!]] [
     indent: indent-at d/text s/x
     inner: rejoin [indent "    "]
     splice d/text s/x + s/y 0 rejoin [
-        " [" newline inner replace/all copy code newline rejoin [newline inner] newline indent "]"
+        " [" newline inner reindented code "" inner newline indent "]"
     ]
 ]
 

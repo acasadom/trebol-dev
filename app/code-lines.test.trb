@@ -1,0 +1,18 @@
+Trebol [
+    title: "Code as lines"
+    app: none
+]
+
+import %code-lines.trb
+
+"a string written across lines stays in the line it starts on"
+[["a" "text {one^/  two} b" "c"] = code-lines "a^/text {one^/  two} b^/c"]
+[["[x {y^/z}" "]"] = code-lines "[x {y^/z}^/]"]
+[[""] = code-lines ""]
+"code that does not load: every newline ends a line"
+[["view [" "  {a" "b"] = code-lines "view [^/  {a^/b"]
+
+"reindented: only the lines of code change their indent"
+[{a^/        b {x^/    y}^/        c} = reindented {a^/    b {x^/    y}^/    c} "    " "        "]
+[{a^/b^/  c} = reindented {a^/    b^/  c} "    " ""]
+[{a^/    b {^/}} = reindented {a^/b {^/}} "" "    "]

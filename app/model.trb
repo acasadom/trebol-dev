@@ -11,6 +11,7 @@ Trebol [
 ]
 
 import %imports.trb
+import %code-lines.trb
 
 ; The text is the truth. A design is what can be read from it: its values (load/all), where each
 ; sits (load-spans) and the faces of each layout in it, laid out without running anything
@@ -431,7 +432,7 @@ remove-face: function ["The text without a face" d [object!] f [object!]] [
 
 ; code of several lines, each line after the first indented as the place it goes
 indented: function [code [string!] indent [string!]] [
-    replace/all copy code newline rejoin [newline indent]
+    reindented code "" indent
 ]
 
 insert-after: function [

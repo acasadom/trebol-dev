@@ -10,10 +10,11 @@ Trebol [
 
 import %model.trb
 import %move.trb
+import %code-lines.trb
 
 ; code of several lines written a step in at each line after the first: written with no step in
 lines-out: function [code [string!] indent [string!]] [
-    replace/all copy code rejoin [newline indent] newline
+    reindented code indent ""
 ]
 
 ; the inner text of a block of the design, its lines dedented, with no blank first or last line
@@ -21,7 +22,7 @@ block-inner: function [d [object!] b [block!]] [
     s: block-span d b
     t: copy/part at d/text s/x + 1 s/y - 2
     unless find t newline [return trim t]
-    lines: split t newline
+    lines: code-lines t
     ; the first line holds only what follows [ on its line
     if blank? first lines [take lines]
     while [all [not empty? lines  blank? last lines]] [take/last lines]
@@ -45,7 +46,7 @@ block-inner: function [d [object!] b [block!]] [
 ; code put a step in, at each of its lines
 stepped-in: function [code [string!]] [
     out: copy ""
-    foreach l split code newline [
+    foreach l code-lines code [
         unless empty? out [append out newline]
         unless empty? l [append out "    "]
         append out l

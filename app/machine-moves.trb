@@ -4,6 +4,7 @@ Trebol [
 ]
 
 import %model.trb
+import %code-lines.trb
 import %machines.trb
 import %machine-edits.trb
 import %machine-places.trb
@@ -51,7 +52,7 @@ fix-targets: function [text [string!] k [integer!]] [
 code-at: function [d [object!] s [pair!]] [
     code: copy/part at d/text s/x s/y
     indent: indent-at d/text s/x
-    either empty? indent [code] [replace/all code rejoin [newline indent] newline]
+    either empty? indent [code] [reindented code indent ""]
 ]
 
 move-state: function [

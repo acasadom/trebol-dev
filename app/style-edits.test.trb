@@ -52,6 +52,35 @@ import %move-sample.trb
     ]
 ]
 
+"a string written across lines keeps its spaces: only the lines of code go a step out or in"
+[
+    d: design-of {view [
+    panel [
+        text {one
+              two}
+        button "b"
+    ]
+]}
+    e: style-entry d face d 2 'note-b
+    all [
+        e/1 = {note-b: panel [layout: [^/    text {one^/              two}^/    button "b"^/]]}
+        e/2 = "note-b"
+    ]
+]
+[
+    d: design-of {view [
+    text {one
+          two}
+]}
+    e: style-entry d face d 2 'note-c
+    e/1 = {note-c: column [layout: [^/    text {one^/          two}^/]]}
+]
+[
+    ; into a file of styles: the entry goes a step in, the string's lines as they are
+    s: styles-with {stylize [^/    a-b: text []^/]^/} 'note-d {note-d: column [layout: [^/    text {one^/  two}^/]]}
+    not none? find s {    note-d: column [layout: [^/        text {one^/  two}^/    ]]}
+]
+
 "what cannot be saved"
 [d: design-of move-sample  none? style-entry d face d 1 'x-b]
 [d: design-of move-sample  none? style-entry d face d 2 'field]

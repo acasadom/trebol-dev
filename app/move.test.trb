@@ -19,6 +19,16 @@ import %move-sample.trb
     all [not none? find m/1 {row [^/        field name "Name"  ; theirs^/        button "Save"}  m/2 = 6]]
 [d: design-of move-sample  m: move-to d face d 7 reduce ['after face d 2]
     all [not none? find m/1 {heading "Join us"^/    button "Save"^/    column}  m/2 = 3]]
+"a string written across lines moves as it is: only the lines of code are indented anew"
+[d: design-of {view [^/    text {one^/  two}^/    row [^/        button "b"^/    ]^/]}
+    m: move-to d face d 2 reduce ['into face d 3]
+    all [
+        not none? find m/1 {row [^/        button "b"^/        text {one^/  two}^/    ]}
+        block? load m/1
+    ]]
+[d: design-of {view [^/    row [^/        text {one^/  two}^/    ]^/    button "b"^/]}
+    m: move-to d face d 3 reduce ['after face d 4]
+    not none? find m/1 {button "b"^/    text {one^/  two}^/]}]
 "a box moves with its faces, its lines indented as where it goes"
 [d: design-of move-sample  m: move-to d face d 3 reduce ['into face d 8]
     all [

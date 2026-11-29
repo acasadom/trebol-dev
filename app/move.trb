@@ -7,6 +7,7 @@ Trebol [
 ; shown-faces). The face's code goes with its comment; its lines are indented as the place it goes.
 
 import %model.trb
+import %code-lines.trb
 import %options.trb
 
 ; the styles whose block holds faces: what is added with one of them chosen goes inside it
@@ -53,7 +54,7 @@ holder: function [d f] [
 code-of: function [d f] [
     s: face-span d f
     code: copy/part at d/text s/x (after-line d/text s/x + s/y) - s/x
-    replace/all code rejoin [newline indent-at d/text s/x] newline
+    reindented code indent-at d/text s/x ""
 ]
 
 move-to: function [
@@ -73,7 +74,7 @@ move-to: function [
         before [
             indent: indent-at d/text t/x
             ip: t/x
-            new: splice d/text ip 0 rejoin [replace/all copy code newline rejoin [newline indent]  newline indent]
+            new: splice d/text ip 0 rejoin [reindented code "" indent  newline indent]
         ]
         after [
             ip: t/x + t/y
