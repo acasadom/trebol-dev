@@ -28,8 +28,8 @@ pane-block: function ["The block a face's faces are written in, or none: a view'
 
 count-inside: function ["How many faces of the structure a face holds" d [object!] f [object!]] [
     n: 0
-    ; as the structure lists them: every face written, and those inside one that is not, as the entry of rows
-    foreach g any [pane-of d f []] [n: n + (either face-range d g [1] [0]) + count-inside d g]
+    ; as the structure lists them (faces-of): not the faces of a style's layout:, written in its stylize
+    foreach g faces-of d [if inside? d g f [n: n + 1]]
     n
 ]
 

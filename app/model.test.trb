@@ -175,3 +175,9 @@ import %sample.trb
         none? face-holding d make object! [style: 'text pane: none]
     ]
 ]
+
+"faces go inside a use of a style with a layout: only if its layout has a slot"
+[
+    d: design-of {stylize [card: panel [layout: [heading is [it/text]  slot]]  kpi: column [layout: [text is [it/text]]]]^/view [card "A" [text "a"]  card "B"  kpi "K"  panel [button "b"]  button "c"]}
+    (reduce [true true false true false false]) = collect [foreach f faces-of d [if f/style <> 'text [keep holds-faces? d f]]]
+]
