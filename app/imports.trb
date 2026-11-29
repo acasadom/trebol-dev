@@ -1,6 +1,6 @@
 Trebol [
     title: "What a file defines: its rules and styles, and those of the files and packages it imports"
-    exports: [module-texts package-paths designing module-path run-own run-imports]
+    exports: [module-texts package-paths designing module-path run-own run-imports style-homes layout-styles]
 ]
 
 ; The designer runs nothing of a file but what defines: its rule and stylize blocks, as trebol check
@@ -16,6 +16,9 @@ package-paths: make map! []
 ; the file being designed: path is where its imports are found from (an object, so who sets it
 ; sets it for the designer's every reading)
 designing: make object! [path: ""]
+; style -> path of the module that defines it with a layout: (the last read wins, as in styles), so
+; the designer can open where a style's faces are written; set by run-imports
+style-homes: make map! []
 
 module-path: function [
     "The path from the project's folder of a file imported from the file at from"
@@ -47,6 +50,30 @@ run-own: function [code [block! paren!] kind [word!] /local b n m] [
     ]]
 ]
 
+layout-styles: function [
+    "The styles a code's stylize blocks define with a layout:, in order"
+    code [block! paren!]
+    /local b n spec
+] [
+    out: copy []
+    walk: function [code /local b n spec] [
+        parse code [any [
+            'stylize set b block! (
+                parse b [any [
+                    set n set-word! opt word! set spec block! (
+                        if block? select spec first [layout:] [append out to word! n]
+                    )
+                    | skip
+                ]]
+            )
+            | set b [block! | paren!] (walk b)
+            | skip
+        ]]
+    ]
+    walk code
+    out
+]
+
 run-imports: function [
     "Runs what the modules a file imports define, theirs first; gives the modules not read yet: paths, and package names as words"
     code [block!] from [string!]
@@ -54,6 +81,7 @@ run-imports: function [
 ] [
     missing: copy []
     seen: copy []
+    clear style-homes
     walk: function [code from /local n] [
         parse code [any [
             'import set n [file! | lit-word!] (
@@ -74,6 +102,7 @@ run-imports: function [
                             walk vs p
                             run-own vs 'rule
                             run-own vs 'stylize
+                            foreach s layout-styles vs [put style-homes s p]
                         ]
                     ] [append missing p]
                 ]

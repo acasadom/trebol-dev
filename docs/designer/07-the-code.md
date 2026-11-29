@@ -43,8 +43,14 @@ column it is at, and the bottom of the window counts them. They are the problems
 
 ## Saving
 
-**Save** writes the file. *Changed* says there is something not saved. Choosing another file in **File** while
-this one has changes asks whether to leave them; saying no stays on the file.
+**Save** writes every file with changes, the one being designed and any left before it was saved. *Changed* says
+there is something not saved in this file, *Another file is changed* that there is in another, and **File**
+marks each such file with ●. When the code of one of them does not load, *Save* writes none of them and says
+which file it is. A file is written after the files it imports, so `styles.trb` goes before the file that uses
+its styles; if one cannot be written, *Save* stops there and says why, and the files not written keep their ●
+for the next *Save*. Choosing another file keeps the changes of the one left, with what undoes them:
+they are there when it is opened again. **Discard** puts the file back as it was last read or saved, and
+**Undo** brings the changes back; a file never saved, such as a new `styles.trb`, is dropped instead.
 
 The file may change outside the designer while it is open, in another editor or by `git pull`. *Save* then
 does not write over that change: it asks first. Yes writes your version over it. No reads the file again, and
@@ -54,8 +60,8 @@ whole, so an editor reading it at the same time never sees half of it.
 **Undo** and **Redo**, beside *Save*, take back the last change and bring it back again, one at a time, whether
 it was made with the mouse, in the properties or in the code. Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes
 (⌘ on a Mac); in a box of the properties they undo what is typed in that box, as in any text box, and in the
-code they undo the code as the rest. Each file keeps its own, while the designer is open; leaving a file
-without keeping its changes leaves what undoes them too. Saving keeps them: what was saved can still be undone.
+code they undo the code as the rest. Each file keeps its own, while the designer is open, also when another
+file is opened. Saving keeps them: what was saved can still be undone.
 
 ## On a web page
 

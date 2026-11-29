@@ -1,0 +1,69 @@
+Trebol [title: "The designer: Edit style on a use of a style opens where its layout: is written" app: %app.trb]
+
+disk: #(
+    "screens/main.trb" {Trebol [title: "Main"]
+
+import %styles.trb
+import 'kit
+
+stylize [
+    note: panel [layout: [text "Note"]]
+]
+
+view [
+    heading "Main"
+    card "Hello"
+    note
+    badge
+    text "Plain"
+]
+}
+    "screens/styles.trb" {Trebol [title: "Styles"]
+
+stylize [
+    card: panel [layout: [heading "Card"  slot]]
+]
+}
+    "node_modules/kit/main.trb" {stylize [badge: panel [layout: [text "Badge"]]]}
+)
+
+serve [
+    GET "api/files.json" [#(name: "shop" files: ["screens/main.trb" "screens/styles.trb"])]
+    GET "/api/file" [either s: select disk query/path [s] [reply 404 "No such file."]]
+    GET "/api/package" [#(path: "node_modules/kit/main.trb")]
+    PUT "/api/file" ["Saved."]
+]
+
+"a use of a style written in another file"
+[
+    click {card "Hello"}
+    all [
+        not style-edit/hidden
+        not none? find face-chain/text "written in screens/styles.trb"
+        (click "Edit style"  path = "screens/styles.trb")
+        face-kind/text = "style card"
+    ]
+]
+"a use of a style written in the same file"
+[
+    open-file "screens/main.trb"
+    click "note"
+    all [
+        not style-edit/hidden
+        (click "Edit style"  face-kind/text = "style note")
+        path = "screens/main.trb"
+    ]
+]
+"a style of a package is not changed here"
+[
+    click "badge"
+    all [
+        style-edit/hidden
+        not none? find face-chain/text "from a package: node_modules/kit/main.trb"
+    ]
+]
+"a face that is no use of such a style"
+[
+    click {text "Plain"}
+    style-edit/hidden
+]

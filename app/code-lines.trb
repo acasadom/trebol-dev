@@ -1,0 +1,59 @@
+Trebol [
+    title: "Code as lines: where its lines start, a value written across lines (a {...} string) kept whole"
+    exports: [code-lines reindented]
+]
+
+; Code moved or saved as a style goes a step in or out: each of its lines does, but not a line inside a
+; string written across lines, whose spaces are part of its text. load-spans says where each value sits.
+
+; the indexes of the newlines inside the values of spans (load-spans), the values of blocks too
+inner-newlines: function [code [string!] spans [block!] out [block!]] [
+    foreach s spans [
+        either block? s [inner-newlines code next s out] [
+            p: at code s/x
+            stop: s/x + s/y
+            while [all [p: find p newline  (index? p) < stop]] [
+                append out index? p
+                p: next p
+            ]
+        ]
+    ]
+    out
+]
+
+code-lines: function [
+    "Code split at the ends of its lines; a line inside a value written across lines, as a {...} string, stays in the line the value starts on"
+    code [string!]
+] [
+    ; code that does not load has no values to keep whole: every newline ends a line
+    inside: either block? spans: attempt [load-spans code] [inner-newlines code spans copy []] [copy []]
+    out: copy []
+    from: 1
+    p: code
+    while [p: find p newline] [
+        n: index? p
+        unless find inside n [
+            append out copy/part at code from n - from
+            from: n + 1
+        ]
+        p: next p
+    ]
+    append out copy at code from
+    out
+]
+
+reindented: function [
+    "Code with each line after the first that starts with one indent started with another instead; a line inside a value written across lines, as a {...} string, stays as it is"
+    code [string!] from [string!] to [string!]
+] [
+    lines: code-lines code
+    out: copy first lines
+    foreach l next lines [
+        append out newline
+        either from = copy/part l length? from [
+            append out to
+            append out at l 1 + length? from
+        ] [append out l]
+    ]
+    out
+]

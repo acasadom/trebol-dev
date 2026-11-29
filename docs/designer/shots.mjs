@@ -5,7 +5,7 @@
 // Needs Google Chrome; set CHROME to
 // its path when it is not the macOS one, PORT when the designer runs on another port.
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -91,6 +91,9 @@ ${states}${ways}    ]
 ` + viewEnd + layout('repair [',
   '    received 30x110  quote 170x70  work 380x40  work/checking 40x60  work/waiting 260x60  work/fixing 150x180  ready 790x110',
   ']', 'approval [asked 40x50  agreed 40x170]');
+// a box that becomes a style
+const H = head + `view [\n    title "Cog & Chain"\n    panel [\n        heading "Opening hours"\n        text "Monday to Friday, 9:00 to 18:00"\n    ]\n]\n`;
+const toStyle = [['tree', 'panel'], ['type', 'Style name', 'hours']];
 const machines = ['click', 'Machines'];
 const design = ['click', 'Design'];
 
@@ -108,6 +111,9 @@ const shots = {
   screen: [head + screens('        booking "Booking" [id] []\n'), [['tree', 'screen booking']]],
   'tabs-rows': [head + screens(tabs), [['tree', 'rows parts']]],
   'own-style': [head + style + screens(tabs), [['tree', 'title'], ['click', 'Add'], ['click', 'This file']]],
+  'save-style': [H, toStyle],
+  'saved-style': [H, [...toStyle, ['click', 'Save as style']]],
+  'edit-style': [H, [...toStyle, ['click', 'Save as style'], ['click', 'Save'], ['tree', 'hours'], ['click', 'Edit style']]],
   'does-not-load': [head + style + screens(tabs, note).replace('            form [\n', '            form \n'), []],
   'machines-none': [A, [machines]],
   'machine-added': [A, [machines, ['click', 'New machine']]],
@@ -128,6 +134,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function take(name, [text, steps]) {
   writeFileSync(`${DIR}/app.trb`, text);
+  // Save as style writes styles.trb beside it: each shot starts with none
+  rmSync(`${DIR}/styles.trb`, { force: true });
   const tab = await (await fetch(`http://127.0.0.1:${CDP}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener('open', r));

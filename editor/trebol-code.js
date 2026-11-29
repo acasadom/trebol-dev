@@ -9,82 +9,13 @@
 // <trebol-code-small>: the same for a block of a property: no line numbers, as tall as its lines (up to 10),
 // and `change` only once the person leaves it, so what they type is read when they are done.
 // Built into app/trebol-code.js by `npm run build:editor`.
-import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, Decoration } from '@codemirror/view';
 import { EditorState, StateEffect, StateField, Annotation } from '@codemirror/state';
 import { StreamLanguage, syntaxHighlighting, HighlightStyle, indentUnit, bracketMatching } from '@codemirror/language';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
-
-// --- Trebol's tokens, as editors/vscode/syntaxes/trebol.tmLanguage.json reads them ------------------------
-const DELIM = /[\s\[\](){}";]/;
-const CONTROL = new Set('if either unless case switch while until loop repeat foreach forall forskip forever break continue return exit throw catch try attempt do func function does has make'.split(' '));
-const CONSTANT = new Set(['true', 'false', 'none', 'yes', 'no', 'on', 'off']);
-const OPERATOR = new Set(['+', '-', '*', '**', '/', '//', '%', '%%', '=', '==', '<>', '!=', '<', '>', '<=', '>=', '=?', 'and', 'or', 'xor']);
-
-function trebolMode(words) {
-  return {
-    name: 'trebol',
-    startState: () => ({ braces: 0 }),
-    copyState: s => ({ braces: s.braces }),
-    token(stream, state) {
-      // a {braced} string runs over lines, with braces inside it
-      if (state.braces > 0) {
-        while (!stream.eol()) {
-          const c = stream.next();
-          if (c === '^') stream.next();
-          else if (c === '{') state.braces++;
-          else if (c === '}' && --state.braces === 0) break;
-        }
-        return 'string';
-      }
-      if (stream.eatSpace()) return null;
-      const c = stream.peek();
-      if (c === ';') { stream.skipToEnd(); return 'comment'; }
-      if (c === '"') {
-        stream.next();
-        while (!stream.eol()) {
-          const d = stream.next();
-          if (d === '^') stream.next();
-          else if (d === '"') break;
-        }
-        return 'string';
-      }
-      if (c === '{') { stream.next(); state.braces = 1; return this.token(stream, state) ?? 'string'; }
-      if (c === '[' || c === ']' || c === '(' || c === ')') { stream.next(); return 'bracket'; }
-      if (stream.match(/^#"(?:\^.|[^"])"/)) return 'char';
-      if (stream.match(/^<[A-Za-z/!?][^>]*>/)) return 'tag';
-      // one value: up to the next delimiter
-      let v = '';
-      while (!stream.eol() && !DELIM.test(stream.peek())) v += stream.next();
-      if (v === '') { stream.next(); return null; }
-      if (/^#/.test(v)) return 'issue';
-      if (/^%/.test(v)) return 'file';
-      if (/^[A-Za-z][A-Za-z0-9+.\-]*:[^:]/.test(v) && !v.endsWith(':')) return 'url';
-      if (/^[+-]?(?:[A-Za-z]{3})?\$|^[+-]?[\d.,]/.test(v) && /\d/.test(v)) return 'number';
-      if (v.endsWith(':')) return 'setWord';
-      if (v.startsWith(':')) return 'getWord';
-      if (v.startsWith("'")) return 'litWord';
-      if (v.startsWith('/')) return OPERATOR.has(v) ? 'operator' : 'refinement';
-      if (v.endsWith('!')) return 'datatype';
-      const w = v.split('/')[0].toLowerCase();
-      if (OPERATOR.has(w)) return 'operator';
-      if (CONSTANT.has(w)) return 'constant';
-      const k = words[w];
-      if (k === 'style') return 'style';
-      if (k === 'flag') return 'flag';
-      if (CONTROL.has(w)) return 'control';
-      return 'word';
-    },
-    tokenTable: {
-      comment: t.lineComment, string: t.string, bracket: t.bracket, char: t.character, tag: t.tagName,
-      issue: t.atom, file: t.special(t.string), url: t.url, number: t.number, setWord: t.definition(t.variableName),
-      getWord: t.variableName, litWord: t.atom, refinement: t.attributeName, datatype: t.typeName,
-      operator: t.operator, constant: t.bool, style: t.keyword, flag: t.modifier, control: t.controlKeyword,
-      word: t.name,
-    },
-  };
-}
+import { trebolMode } from './trebol-mode.js';
 
 // colours: the theme's own where it has them, else a pair for light and dark (the page sets color-scheme)
 const c = (light, dark) => `light-dark(${light}, ${dark})`;
@@ -107,6 +38,7 @@ const smallTheme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace', lineHeight: '1.5', overflow: 'auto' },
   '.cm-content': { caretColor: 'var(--tb-text, #000)', padding: '4px 0' },
   '.cm-line': { padding: '0 8px' },
+  '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--tb-primary, #2563eb)', marginLeft: '-1px' },
   '.cm-activeLine': { background: 'transparent' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { background: 'color-mix(in oklch, var(--tb-primary, #2563eb) 22%, transparent) !important' },
 });
@@ -118,6 +50,8 @@ const theme = EditorView.theme({
   '.cm-content': { caretColor: 'var(--tb-text, #000)', padding: '8px 0' },
   '.cm-gutters': { background: 'var(--tb-surface, #fff)', color: 'var(--tb-muted, #8a8a8a)', border: 'none' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 8px', minWidth: '28px' },
+  '.cm-activeLineGutter': { background: 'transparent', color: 'var(--tb-text, #1c1c1c)', fontWeight: '600' },
+  '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--tb-primary, #2563eb)', marginLeft: '-1px' },
   '.cm-activeLine': { background: 'transparent' },
   '.cm-tb-mark': { background: 'var(--tb-primary-soft, #eef3ff)' },
   '.cm-tb-mark-line': { boxShadow: 'inset 3px 0 0 var(--tb-primary, #2563eb)' },
@@ -212,7 +146,7 @@ class TrebolCode extends HTMLElement {
     return EditorState.create({
       doc,
       extensions: [
-        ...(this.constructor.small ? [] : [lineNumbers()]),
+        ...(this.constructor.small ? [] : [lineNumbers(), highlightActiveLineGutter()]),
         ...undo, drawSelection(), highlightActiveLine(), bracketMatching(), highlightSelectionMatches(),
         indentUnit.of('    '), EditorState.tabSize.of(4),
         StreamLanguage.define(trebolMode(this.#words)), syntaxHighlighting(highlight),

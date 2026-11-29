@@ -19,6 +19,16 @@ import %move-sample.trb
     all [not none? find m/1 {row [^/        field name "Name"  ; theirs^/        button "Save"}  m/2 = 6]]
 [d: design-of move-sample  m: move-to d face d 7 reduce ['after face d 2]
     all [not none? find m/1 {heading "Join us"^/    button "Save"^/    column}  m/2 = 3]]
+"a string written across lines moves as it is: only the lines of code are indented anew"
+[d: design-of {view [^/    text {one^/  two}^/    row [^/        button "b"^/    ]^/]}
+    m: move-to d face d 2 reduce ['into face d 3]
+    all [
+        not none? find m/1 {row [^/        button "b"^/        text {one^/  two}^/    ]}
+        block? load m/1
+    ]]
+[d: design-of {view [^/    row [^/        text {one^/  two}^/    ]^/    button "b"^/]}
+    m: move-to d face d 3 reduce ['after face d 4]
+    not none? find m/1 {button "b"^/    text {one^/  two}^/]}]
 "a box moves with its faces, its lines indented as where it goes"
 [d: design-of move-sample  m: move-to d face d 3 reduce ['into face d 8]
     all [
@@ -46,5 +56,5 @@ import %move-sample.trb
 "the faces a use of a style with a layout: holds are those written in it, not those of its layout:"
 [
     d: design-of {stylize [kpi: column [layout: [text is [it/text]  heading "x"]]  card: panel [layout: [heading is [it/text]  slot]]]^/view [kpi "Sales"  card "A" [text "a"]  button "Go"]}
-    [view 4 kpi 0 card 1 text 0 button 0] = collect [foreach f shown-faces d [keep f/style  keep count-inside d f]]
+    [view 2 text 0 heading 0 view 1 heading 0 view 4 kpi 0 card 1 text 0 button 0] = collect [foreach f shown-faces d [keep f/style  keep count-inside d f]]
 ]
