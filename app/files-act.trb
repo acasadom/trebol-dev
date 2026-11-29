@@ -95,8 +95,33 @@ save-one: function [p [string!] t [string!] base [string! none!]] [
     t
 ]
 
+; the files a file's code imports, as paths from the project's folder: import %file
+imports-of: function [p [string!] t [string!] /local f] [
+    collect [attempt [parse load/all t [any ['import set f file! (keep module-path p f) | skip]]]]
+]
+
+; the files to write, [path text base] each, in an order where a file comes after the ones it imports:
+; the disk never has a file that imports one not written yet. Files that import each other stay in order
+in-import-order: function [todo [block!]] [
+    todo: copy todo
+    out: copy []
+    while [not empty? todo] [
+        k: 1
+        repeat i length? todo [
+            v: pick todo i
+            needs: imports-of v/1 v/2
+            waits: false
+            foreach o todo [if all [o/1 <> v/1  find needs o/1] [waits: true]]
+            unless waits [k: i  break]
+        ]
+        append/only out pick todo k
+        remove at todo k
+    ]
+    out
+]
+
 ; Save writes every file with changes, the one being designed too, or none of them when one's code does
-; not load
+; not load. A file is written after the ones it imports; when one cannot be written, Save stops there
 save-file: function [] [
     todo: collect [
         foreach p changed-files [c: select changes p  keep/only reduce [p c/1 c/2]]
@@ -109,8 +134,12 @@ save-file: function [] [
         ]
     ]
     again: none
-    foreach w todo [
-        n: save-one w/1 w/2 w/3
+    foreach w in-import-order todo [
+        if error? n: try [save-one w/1 w/2 w/3] [
+            toast/role rejoin [w/1 ": " n/message] 'danger
+            redraw
+            exit
+        ]
         either w/1 = path [
             set 'saved n
             ; read again: the text is the file's, and undo brings back what was here

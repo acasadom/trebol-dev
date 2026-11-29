@@ -143,3 +143,27 @@ retitle: does [
         (choose "File" "main.trb ●"  text = "view [")
     ]
 ]
+"a file of styles is written before the file that imports it, and Save stops at a file it cannot write"
+[
+    click "panel"
+    type "Style name" "hours"
+    click "Save as style"
+    click "hours"
+    click "Edit style"
+    set 'failing "styles.trb"
+    click "Save"
+    see "styles.trb: Not saved: 500 Disk full."
+    nothing: empty? written
+    left: copy changed-files
+    kept: text <> saved
+    set 'failing none
+    click "Save"
+    see "Saved"
+    all [
+        nothing
+        left = ["main.trb"]
+        kept
+        order = ["styles.trb" "main.trb"]
+        empty? changed-files
+    ]
+]
