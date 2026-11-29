@@ -45,7 +45,10 @@ column it is at, and the bottom of the window counts them. They are the problems
 
 **Save** writes every file with changes, the one being designed and any left before it was saved. *Changed* says
 there is something not saved in this file, *Another file is changed* that there is in another, and **File**
-marks each such file with ●. Choosing another file keeps the changes of the one left, with what undoes them:
+marks each such file with ●. When the code of one of them does not load, *Save* writes none of them and says
+which file it is. A file is written after the files it imports, so `styles.trb` goes before the file that uses
+its styles; if one cannot be written, *Save* stops there and says why, and the files not written keep their ●
+for the next *Save*. Choosing another file keeps the changes of the one left, with what undoes them:
 they are there when it is opened again. **Discard** puts the file back as it was last read or saved, and
 **Undo** brings the changes back; a file never saved, such as a new `styles.trb`, is dropped instead.
 
