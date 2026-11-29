@@ -95,22 +95,33 @@ save-one: function [p [string!] t [string!] base [string! none!]] [
     t
 ]
 
-; Save writes every file with changes: the ones left first, then the one being designed (if it loads)
+; Save writes every file with changes, the one being designed too, or none of them when one's code does
+; not load
 save-file: function [] [
-    foreach p changed-files [
-        c: select changes p
-        n: save-one p c/1 c/2
-        put changes p none
-        ; read again: what was there is one undo away when the file is opened
-        if all [n <> c/1  h: select histories p] [remember h c/1 n]
+    todo: collect [
+        foreach p changed-files [c: select changes p  keep/only reduce [p c/1 c/2]]
+        if all [path  text <> saved] [keep/only reduce [path text saved]]
     ]
-    if all [path  text <> saved  not problem] [
-        n: save-one path text saved
-        set 'saved n
-        if n <> text [write-text n  exit]
+    foreach w todo [
+        if any [all [w/1 = path  problem]  error? try [load/all w/2]] [
+            toast/role rejoin ["Not saved: the code of " w/1 " does not load"] 'danger
+            exit
+        ]
     ]
-    toast "Saved"
-    redraw
+    again: none
+    foreach w todo [
+        n: save-one w/1 w/2 w/3
+        either w/1 = path [
+            set 'saved n
+            ; read again: the text is the file's, and undo brings back what was here
+            if n <> text [again: n]
+        ] [
+            put changes w/1 none
+            ; read again: what was there is one undo away when the file is opened
+            if all [n <> w/2  h: select histories w/1] [remember h w/2 n]
+        ]
+    ]
+    either again [write-text again] [toast "Saved"  redraw]
 ]
 
 ; Discard: the file being designed back to its text as last read or saved; undo brings the changes back

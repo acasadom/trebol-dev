@@ -25,8 +25,18 @@ written: make map! []
 serve [
     GET "api/files.json" [#(name: "shop" files: ["main.trb" "other.trb"])]
     GET "/api/file" [either s: select disk query/path [s] [reply 404 "No such file."]]
-    PUT "/api/file" [put written query/path body  "Saved."]
+    ; a file named in failing cannot be written; order: the files in the order they are written
+    PUT "/api/file" [
+        either query/path = failing [reply 500 "Disk full."] [
+            put written query/path body
+            append order query/path
+            "Saved."
+        ]
+    ]
 ]
+
+failing: none
+order: copy []
 
 retitle: does [
     click {heading "Main"}
@@ -114,5 +124,22 @@ retitle: does [
         ; the use stays until main.trb is discarded too
         (click "Discard"  not none? find text {heading "Opening hours"})
         empty? written
+    ]
+]
+"a file whose code does not load: Save writes none of the files"
+[
+    retitle
+    write-text "view ["
+    choose "File" "other.trb"
+    click {heading "Other"}
+    type "Text" "Elsewhere"
+    click "Save"
+    see "Not saved: the code of main.trb does not load"
+    all [
+        empty? written
+        ; main.trb left with its changes, other.trb with its own
+        changed-files = ["main.trb"]
+        text <> saved
+        (choose "File" "main.trb ●"  text = "view [")
     ]
 ]
